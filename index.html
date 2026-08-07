@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Palm Paint — Live Style Reveal</title>
+    <link rel="stylesheet" href="/src/style.css" />
+  </head>
+  <body>
+    <div id="stage">
+      <video id="raw-video" autoplay playsinline muted></video>
+      <video id="styled-video" autoplay playsinline muted></video>
+      <canvas id="output-canvas"></canvas>
+    </div>
+
+    <div id="bottom-bar">
+      <div id="style-presets"></div>
+
+      <div id="api-key-row">
+        <input id="api-key-input" type="password" placeholder="Decart API key (optional)" />
+        <button id="connect-btn">Connect</button>
+      </div>
+
+      <p id="status">Placeholder filter active</p>
+    </div>
+
+    <p id="help">Frame with thumb + index of both hands — moves live with your fingers.</p>
+    <p id="credit">Gesture concept inspired by <a href="https://github.com/sophiamyang/finger-frame-effect-lucy" target="_blank" rel="noopener">sophiamyang/finger-frame-effect-lucy</a></p>
+
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>
