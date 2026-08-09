@@ -3,29 +3,355 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Palm Paint — Live Style Reveal</title>
+    <title>FrameVision — Hand-Tracked Live AI Style Transfer</title>
+    <meta name="description" content="Frame anything with your bare hands and watch it transform into live AI art styles in real time." />
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;700&family=Outfit:wght@600;700;800&display=swap" rel="stylesheet" />
     <link rel="stylesheet" href="/src/style.css" />
   </head>
   <body>
+    <!-- Stage for videos and main output canvas -->
     <div id="stage">
       <video id="raw-video" autoplay playsinline muted></video>
       <video id="styled-video" autoplay playsinline muted></video>
       <canvas id="output-canvas"></canvas>
+      <div id="flash-overlay"></div>
     </div>
 
-    <div id="bottom-bar">
-      <div id="style-presets"></div>
-
-      <div id="api-key-row">
-        <input id="api-key-input" type="password" placeholder="Decart API key (optional)" />
-        <button id="connect-btn">Connect</button>
+    <!-- Top HUD Header -->
+    <header id="top-hud">
+      <div class="hud-left">
+        <div class="brand">
+          <span class="brand-icon">✨</span>
+          <span class="brand-name">FrameVision</span>
+        </div>
+        <div id="status-badge" class="badge fallback">
+          <span class="pulse-dot"></span>
+          <span id="status-text">Local Shader Active</span>
+        </div>
       </div>
 
-      <p id="status">Placeholder filter active</p>
+      <div class="hud-center">
+        <div class="stats-pill">
+          <span id="fps-counter">60 FPS</span>
+          <span class="stat-divider">•</span>
+          <span id="res-indicator">1920×1080</span>
+        </div>
+      </div>
+
+      <div class="hud-right">
+        <button id="btn-snapshot" class="icon-btn highlight" title="Capture Snapshot (Spacebar)">
+          <span class="btn-icon">📸</span>
+          <span class="btn-label">Snap</span>
+        </button>
+
+        <button id="btn-record" class="icon-btn" title="Record Video Clip">
+          <span class="btn-icon">🎥</span>
+          <span class="btn-label" id="rec-label">Record</span>
+        </button>
+
+        <button id="btn-faceswap" class="icon-btn highlight" title="Toggle Local Anime Face Swap (0 API Calls)">
+          <span class="btn-icon">🎭</span>
+          <span class="btn-label" id="faceswap-label">Face Swap</span>
+        </button>
+
+        <button id="btn-facegrid" class="icon-btn highlight" title="Toggle Visual Face Mesh & Eye Anchor Grid">
+          <span class="btn-icon">🌐</span>
+          <span class="btn-label" id="facegrid-label">Face Grid</span>
+        </button>
+
+        <button id="btn-avatargrid" class="icon-btn highlight" title="Inspect MediaPipe Face Mesh on Uploaded Image">
+          <span class="btn-icon">🖼️</span>
+          <span class="btn-label" id="avatargrid-label">Image Grid</span>
+        </button>
+
+        <button id="btn-inspect-image" class="icon-btn highlight" title="Open Front & Center Fullscreen Image Mesh Diagnostic Inspector">
+          <span class="btn-icon">🔬</span>
+          <span class="btn-label">Inspect Image</span>
+        </button>
+
+        <button id="btn-gallery" class="icon-btn" title="Open Gallery">
+          <span class="btn-icon">🖼️</span>
+          <span id="gallery-count" class="counter-badge">0</span>
+        </button>
+
+        <button id="btn-adjust" class="icon-btn" title="Style Adjustments">
+          <span class="btn-icon">🎨</span>
+        </button>
+
+        <button id="btn-settings" class="icon-btn" title="Camera & Key Settings">
+          <span class="btn-icon">⚙️</span>
+        </button>
+
+        <button id="btn-sound" class="icon-btn" title="Toggle Sound FX">
+          <span class="btn-icon" id="sound-icon">🔊</span>
+        </button>
+
+        <button id="btn-help" class="icon-btn" title="Gesture Guide & Tutorial">
+          <span class="btn-icon">❓</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- Bottom Control Bar -->
+    <footer id="bottom-bar">
+      <!-- Main Screen Face Swap & Avatar Picker Bar -->
+      <div id="avatar-picker-bar">
+        <div class="avatar-bar-title">
+          <span>🎭 Face Swap Characters:</span>
+        </div>
+        <div class="avatar-thumbnails">
+          <input id="main-file-upload" type="file" accept="image/*" class="file-input hidden" />
+          <button id="btn-main-upload" class="avatar-thumb-btn upload-btn" title="Upload Custom Face/Picture File from Computer">
+            <span class="thumb-icon">📁</span>
+            <span class="thumb-label">Upload</span>
+          </button>
+
+          <button class="avatar-thumb-btn active" data-src="/dummy_disney.jpg" data-label="Disney 3D">
+            <img src="/dummy_disney.jpg" alt="Disney 3D" />
+            <span class="thumb-label">Disney 3D</span>
+          </button>
+
+          <button class="avatar-thumb-btn" data-src="/dummy_anime.jpg" data-label="Ghibli">
+            <img src="/dummy_anime.jpg" alt="Ghibli" />
+            <span class="thumb-label">Ghibli</span>
+          </button>
+
+          <button class="avatar-thumb-btn" data-src="/dummy_cyberpunk.jpg" data-label="Cyber Ninja">
+            <img src="/dummy_cyberpunk.jpg" alt="Cyber" />
+            <span class="thumb-label">Cyber</span>
+          </button>
+
+          <button class="avatar-thumb-btn" data-src="/dummy_superhero.jpg" data-label="Superhero">
+            <img src="/dummy_superhero.jpg" alt="Hero" />
+            <span class="thumb-label">Superhero</span>
+          </button>
+        </div>
+        <button id="btn-fit-toggle" class="btn-sm fit-btn" title="Toggle Stretch to Face Quad vs Cover Fit">
+          <span>📐 Stretch to Face</span>
+        </button>
+      </div>
+
+      <!-- Category Tabs -->
+      <div id="category-tabs">
+        <button class="cat-tab active" data-cat="All">All</button>
+        <button class="cat-tab" data-cat="Popular">Popular</button>
+        <button class="cat-tab" data-cat="Artistic">Artistic</button>
+        <button class="cat-tab" data-cat="Retro">Retro</button>
+        <button class="cat-tab" data-cat="Sci-Fi">Sci-Fi</button>
+      </div>
+
+      <!-- Presets Carousel -->
+      <div id="style-presets-carousel"></div>
+
+      <!-- API Key & Connection Bar -->
+      <div id="api-bar">
+        <div id="api-status-info">
+          <span id="ai-active-indicator" class="ai-mode-tag">Decart AI</span>
+          <span id="decart-timer" class="timer-hidden">00:00</span>
+        </div>
+        <div class="input-group">
+          <input id="api-key-input" type="password" placeholder="Enter Decart API key for real-time AI" />
+          <button id="connect-btn" class="accent-btn">Connect AI</button>
+        </div>
+      </div>
+    </footer>
+
+    <!-- Gesture Instructions Overlay Banner -->
+    <div id="gesture-banner">
+      <span class="banner-icon">👐</span>
+      <span class="banner-text">Form an "L" frame with thumb & index of both hands to reveal live AI art.</span>
+      <button id="banner-close" class="close-x">✕</button>
     </div>
 
-    <p id="help">Frame with thumb + index of both hands — moves live with your fingers.</p>
-    <p id="credit">Gesture concept inspired by <a href="https://github.com/sophiamyang/finger-frame-effect-lucy" target="_blank" rel="noopener">sophiamyang/finger-frame-effect-lucy</a></p>
+    <!-- Modal: Snapshot Gallery -->
+    <div id="modal-gallery" class="modal-backdrop hidden">
+      <div class="modal-card gallery-card">
+        <div class="modal-header">
+          <h2>🖼️ Framed Artwork Gallery</h2>
+          <div class="modal-header-actions">
+            <button id="btn-clear-gallery" class="text-danger-btn">Clear All</button>
+            <button class="modal-close">✕</button>
+          </div>
+        </div>
+        <div class="modal-body">
+          <div id="gallery-grid" class="gallery-grid"></div>
+          <div id="gallery-empty" class="empty-state">
+            <span class="empty-icon">📷</span>
+            <p>No snapshots captured yet.</p>
+            <p class="empty-sub">Form a finger frame and press <strong>Spacebar</strong> or click <strong>Snap</strong>!</p>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Modal: Gesture Guide & Tutorial -->
+    <div id="modal-help" class="modal-backdrop hidden">
+      <div class="modal-card">
+        <div class="modal-header">
+          <h2>👐 How to Use FrameVision</h2>
+          <button class="modal-close">✕</button>
+        </div>
+        <div class="modal-body help-content">
+          <div class="help-step">
+            <div class="step-num">1</div>
+            <div class="step-text">
+              <h3>Form the Finger Frame</h3>
+              <p>Extend the <strong>Thumb</strong> and <strong>Index finger</strong> on both hands in an "L" shape. Bring your hands together to form a rectangle in the air.</p>
+            </div>
+          </div>
+
+          <div class="help-step">
+            <div class="step-num">2</div>
+            <div class="step-text">
+              <h3>Choose Your Art Style</h3>
+              <p>Select any style preset from the bottom bar (Anime, Cyberpunk, Watercolor, Sketch, Oil Painting, Pop Art, Pixel Art, etc.).</p>
+            </div>
+          </div>
+
+          <div class="help-step">
+            <div class="step-num">3</div>
+            <div class="step-text">
+              <h3>Outline Color Key</h3>
+              <ul>
+                <li><span class="key-dot cyan"></span> <strong>Cyan Dotted Line:</strong> Live Decart AI style transfer streaming</li>
+                <li><span class="key-dot amber"></span> <strong>Amber Dotted Line:</strong> Local procedural art shader (Offline mode)</li>
+                <li><span class="key-dot white"></span> <strong>White Dotted Line:</strong> Normal mode (Unfiltered camera)</li>
+              </ul>
+            </div>
+          </div>
+
+          <div class="help-step">
+            <div class="step-num">4</div>
+            <div class="step-text">
+              <h3>Capture & Share</h3>
+              <p>Press <strong>Spacebar</strong> to snap photos or click <strong>Record</strong> to create video clips of your live finger-framed transformations!</p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Modal: Style Adjustments & Fine-Tuning -->
+    <div id="modal-adjust" class="modal-backdrop hidden">
+      <div class="modal-card">
+        <div class="modal-header">
+          <h2>🎨 Style Fine-Tuning</h2>
+          <button class="modal-close">✕</button>
+        </div>
+        <div class="modal-body">
+          <div class="control-group">
+            <label>AI Prompt Text</label>
+            <textarea id="custom-prompt-input" rows="2" placeholder="Custom AI style prompt..."></textarea>
+          </div>
+
+          <div class="control-group">
+            <label>Reference Image (Offline & Online AI)</label>
+            <div class="local-file-row">
+              <input id="local-file-upload" type="file" accept="image/*" class="file-input hidden" />
+              <button id="btn-upload-file" class="secondary-btn">📁 Upload Local Image File</button>
+            </div>
+            <div class="dummy-preset-row">
+              <span class="sub-label">Stock Characters:</span>
+              <button id="btn-dummy-disney" class="btn-sm">🏰 Disney 3D</button>
+              <button id="btn-dummy-anime" class="btn-sm">🌸 Studio Ghibli</button>
+              <button id="btn-dummy-hero" class="btn-sm">🦸 Superhero</button>
+              <button id="btn-dummy-cyber" class="btn-sm">🤖 Cyber Ninja</button>
+              <button id="btn-clear-image" class="btn-sm text-danger-btn">✕ Clear</button>
+            </div>
+            <div id="ref-img-preview-box" class="ref-img-box hidden">
+              <img id="ref-img-preview" src="" alt="Reference Preview" />
+              <span id="ref-img-name">No Image</span>
+            </div>
+            <input id="custom-image-input" type="url" placeholder="Or paste image URL (https://...)" />
+          </div>
+
+          <button id="btn-apply-prompt" class="accent-btn full-w">Apply Prompt & Reference Image</button>
+
+          <hr class="divider" />
+          <h3>Local Shader Controls</h3>
+
+          <div class="slider-group">
+            <label>Brightness: <span id="val-brightness">1.0</span></label>
+            <input id="slider-brightness" type="range" min="0.5" max="1.5" step="0.05" value="1.0" />
+          </div>
+
+          <div class="slider-group">
+            <label>Contrast: <span id="val-contrast">1.0</span></label>
+            <input id="slider-contrast" type="range" min="0.5" max="2.0" step="0.05" value="1.0" />
+          </div>
+
+          <div class="slider-group">
+            <label>Saturation: <span id="val-saturation">1.0</span></label>
+            <input id="slider-saturation" type="range" min="0.0" max="2.5" step="0.1" value="1.0" />
+          </div>
+
+          <button id="btn-reset-adjust" class="secondary-btn full-w">Reset Adjustments</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Modal: Settings & Camera Controls -->
+    <div id="modal-settings" class="modal-backdrop hidden">
+      <div class="modal-card">
+        <div class="modal-header">
+          <h2>⚙️ Application Settings</h2>
+          <button class="modal-close">✕</button>
+        </div>
+        <div class="modal-body">
+          <div class="control-group">
+            <label for="camera-select">Camera Source</label>
+            <select id="camera-select" class="select-input"></select>
+          </div>
+
+          <div class="toggle-group">
+            <label for="toggle-mirror">Mirror Webcam Feed</label>
+            <input id="toggle-mirror" type="checkbox" checked />
+          </div>
+
+          <div class="toggle-group">
+            <label for="toggle-sound">Sound Effects (Web Audio)</label>
+            <input id="toggle-sound" type="checkbox" checked />
+          </div>
+
+          <hr class="divider" />
+          <p class="credit-text">
+            Gesture concept inspired by <a href="https://github.com/sophiamyang/finger-frame-effect-lucy" target="_blank" rel="noopener">sophiamyang/finger-frame-effect-lucy</a>
+          </p>
+        </div>
+      </div>
+    </div>
+
+    <!-- Front & Center Fullscreen Image Mesh Inspector Modal -->
+    <div id="modal-image-inspector" class="modal-backdrop hidden">
+      <div class="modal-card inspector-modal-card">
+        <div class="modal-header">
+          <div class="header-title">
+            <h2>🔬 Front & Center Image Face Mesh Inspector</h2>
+          </div>
+          <button id="btn-close-inspector" class="modal-close">✕</button>
+        </div>
+        <div class="modal-body inspector-modal-body">
+          <div class="inspector-canvas-wrapper">
+            <canvas id="inspector-canvas" width="600" height="600"></canvas>
+          </div>
+          <div class="inspector-info-panel">
+            <div class="stat-badge success">● MEDIAPIPE 478 LANDMARK MESH VERIFIED</div>
+            <div class="stat-row"><span class="stat-lbl">Source Dimensions:</span> <span id="stat-res" class="stat-val">--</span></div>
+            <div class="stat-row"><span class="stat-lbl">Left Iris (aL):</span> <span id="stat-al" class="stat-val">--</span></div>
+            <div class="stat-row"><span class="stat-lbl">Right Iris (aR):</span> <span id="stat-ar" class="stat-val">--</span></div>
+            <div class="stat-row"><span class="stat-lbl">Interpupillary Distance:</span> <span id="stat-dist" class="stat-val">--</span></div>
+            <div class="stat-row"><span class="stat-lbl">Baseline Tilt Angle:</span> <span id="stat-angle" class="stat-val">--</span></div>
+            <div class="stat-row"><span class="stat-lbl">Face Width x Height:</span> <span id="stat-face" class="stat-val">--</span></div>
+            <p class="inspector-hint">
+              Target reticles show exact MediaPipe pupil centroids (aL, aR) used for 2D eye similarity matrix warping.
+            </p>
+          </div>
+        </div>
+      </div>
+    </div>
 
     <script type="module" src="/src/main.ts"></script>
   </body>

@@ -19,5 +19,5 @@ export const FRAME = {
 };
 
 export const DECART = {
-  MODEL_NAME: "lucy-restyle-latest" as const,
+  MODEL_NAME: "lucy-2.5" as const,
 };

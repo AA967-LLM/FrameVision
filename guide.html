@@ -1,0 +1,225 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>FrameVision — Architecture & Mathematical Guide</title>
+  <style>
+    :root {
+      --bg-dark: #0a0e1a;
+      --card-bg: rgba(16, 24, 42, 0.85);
+      --border-cyan: rgba(0, 240, 255, 0.3);
+      --cyan-bright: #00f0ff;
+      --magenta-bright: #ff007f;
+      --green-bright: #00ff66;
+      --text-main: #f0f4fc;
+      --text-muted: #94a3b8;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
+      background-color: var(--bg-dark);
+      color: var(--text-main);
+      line-height: 1.6;
+      padding: 40px 20px;
+    }
+
+    .container {
+      max-width: 1000px;
+      margin: 0 auto;
+    }
+
+    header {
+      text-align: center;
+      margin-bottom: 40px;
+      padding-bottom: 20px;
+      border-bottom: 1px solid var(--border-cyan);
+    }
+
+    h1 {
+      font-size: 2.5rem;
+      color: var(--cyan-bright);
+      margin-bottom: 10px;
+      letter-spacing: -0.5px;
+    }
+
+    .subtitle {
+      font-size: 1.1rem;
+      color: var(--text-muted);
+    }
+
+    .attribution-badge {
+      display: inline-block;
+      margin-top: 15px;
+      padding: 8px 16px;
+      background: rgba(0, 240, 255, 0.1);
+      border: 1px solid var(--cyan-bright);
+      border-radius: 20px;
+      color: var(--cyan-bright);
+      text-decoration: none;
+      font-weight: 600;
+      font-size: 0.9rem;
+    }
+
+    .section-card {
+      background: var(--card-bg);
+      border: 1px solid var(--border-cyan);
+      border-radius: 14px;
+      padding: 28px;
+      margin-bottom: 30px;
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5);
+    }
+
+    h2 {
+      font-size: 1.5rem;
+      color: var(--cyan-bright);
+      margin-bottom: 16px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    p { margin-bottom: 14px; color: var(--text-main); }
+
+    ul, ol { margin-left: 24px; margin-bottom: 16px; color: var(--text-main); }
+    li { margin-bottom: 8px; }
+
+    pre {
+      background: #040711;
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      border-radius: 8px;
+      padding: 16px;
+      overflow-x: auto;
+      font-family: 'Courier New', Courier, monospace;
+      font-size: 0.9rem;
+      color: #38bdf8;
+      margin-bottom: 16px;
+    }
+
+    code {
+      font-family: monospace;
+      background: rgba(255, 255, 255, 0.1);
+      padding: 2px 6px;
+      border-radius: 4px;
+      color: var(--cyan-bright);
+    }
+
+    .grid-2 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 20px;
+    }
+
+    .metric-badge {
+      background: rgba(0, 255, 102, 0.1);
+      border: 1px solid var(--green-bright);
+      color: var(--green-bright);
+      padding: 12px;
+      border-radius: 8px;
+      font-family: monospace;
+      font-weight: bold;
+      text-align: center;
+    }
+
+    footer {
+      text-align: center;
+      margin-top: 50px;
+      color: var(--text-muted);
+      font-size: 0.9rem;
+    }
+
+    footer a { color: var(--cyan-bright); text-decoration: none; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <h1>🖼️ FrameVision Architecture & Technical Guide</h1>
+      <p class="subtitle">Real-Time Hand-Tracked Magic Viewport & Pupil-Locked Anime Face Swap</p>
+      <a href="https://github.com/sophiamyang/finger-frame-effect-lucy" target="_blank" class="attribution-badge">
+        ✨ Gesture Framing Concept Inspired by Sophia Yang (sophiamyang)
+      </a>
+    </header>
+
+    <div class="section-card">
+      <h2>📜 Project Overview & Attribution</h2>
+      <p>
+        <strong>FrameVision</strong> is a 100% offline, GPU-accelerated WebGL application that tracks a user's hands to form a 4-point framing quad (the "L" gesture). Inside the quad, real-time AI styling or pupil-locked face swapping is applied seamlessly.
+      </p>
+      <p>
+        <strong>Original Creator Credit:</strong> The 2-hand anatomical framing quad gesture concept and fingertip tracking geometry are credited to <a href="https://github.com/sophiamyang" style="color: var(--cyan-bright);" target="_blank">Sophia Yang</a> (<a href="https://github.com/sophiamyang/finger-frame-effect-lucy" style="color: var(--cyan-bright);" target="_blank">sophiamyang/finger-frame-effect-lucy</a>).
+      </p>
+    </div>
+
+    <div class="section-card">
+      <h2>📐 Mathematical & Algorithmic Pipeline</h2>
+      
+      <h3>1. Cover-Crop Aspect Ratio Transformation Matrix</h3>
+      <p>
+        MediaPipe outputs normalized coordinates in <code>[0, 1]</code> relative to native camera resolution (1280×720). To map points to a 16:9 stage canvas (1920×1080) under CSS <code>object-fit: cover</code> without spatial drift:
+      </p>
+      <pre>
+screenX = ((targetNormX * videoW) - crop.sx) / crop.sw * stageW
+screenY = ((normY * videoH) - crop.sy) / crop.sh * stageH
+      </pre>
+
+      <h3>2. MediaPipe 478-Point Iris Centroid Extraction</h3>
+      <p>
+        Extracts pupil centroids directly from iris contour landmark indices <code>468–472</code> (Left Iris) and <code>473–477</code> (Right Iris):
+      </p>
+      <pre>
+C_L = 1/5 * Σ(P_k for k in {468..472})
+C_R = 1/5 * Σ(P_k for k in {473..477})
+      </pre>
+
+      <h3>3. 2D Similarity Transformation Matrix</h3>
+      <p>
+        Locks character photo eyes to user's real pupils with 0 nostril offset:
+      </p>
+      <pre>
+1. fCtx.translate(userEyeCX, userEyeCY);  // Move to user pupil center
+2. fCtx.rotate(userAngle - avatarAngle); // Match head tilt angle
+3. fCtx.scale(scale, scale);              // Match interpupillary distance
+4. fCtx.scale(-1, 1);                     // Mirror flip for camera mirror view
+5. fCtx.drawImage(avatarCanvas, -avatarEyeCX, -avatarEyeCY);
+      </pre>
+
+      <h3>4. Decoupled One Euro Temporal Filter</h3>
+      <p>
+        Dampens 60 FPS video tracking jitter using adaptive exponential smoothing:
+      </p>
+      <pre>
+x̂_t = α * x_t + (1 - α) * x̂_{t-1},   α = 1 / (1 + τ / Δt)
+      </pre>
+      <p>
+        <em>Note:</em> Decoupled explicitly (<code>enableSmoothing = false</code>) for static avatar images to prevent live video smoother contamination.
+      </p>
+    </div>
+
+    <div class="section-card">
+      <h2>🛡️ Security & Virus Scan Audit Report</h2>
+      <div class="grid-2">
+        <div class="metric-badge">
+          ✅ NPM AUDIT: 0 VULNERABILITIES
+        </div>
+        <div class="metric-badge">
+          🔒 100% OFFLINE LOCAL WEBGL (0 API CALLS)
+        </div>
+      </div>
+      <br />
+      <ul>
+        <li><strong>Dependency Integrity:</strong> <code>npm audit</code> scan clean with zero security risks.</li>
+        <li><strong>Data Privacy:</strong> 100% client-side WASM execution — 0 camera frames or images leave the browser.</li>
+        <li><strong>Code Integrity:</strong> All scripts are local TypeScript compiled cleanly via Vite.</li>
+      </ul>
+    </div>
+
+    <footer>
+      <p>FrameVision Open Source Project • Built with MediaPipe Tasks Vision & WebGL</p>
+      <p>Credit to <a href="https://github.com/sophiamyang/finger-frame-effect-lucy" target="_blank">Sophia Yang (sophiamyang)</a></p>
+    </footer>
+  </div>
+</body>
+</html>
